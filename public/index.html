@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON to CSV Converter</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f4f4f4;
+        }
+        #drop-area {
+            border: 2px dashed #ccc;
+            border-radius: 20px;
+            width: 50%;
+            padding: 20px;
+            text-align: center;
+            background-color: white;
+        }
+        #drop-area.highlight {
+            border-color: purple;
+        }
+        #file-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="drop-area">
+        <h2>Drag and Drop JSON File Here</h2>
+        <p>or</p>
+        <input type="file" id="file-input" accept="application/json" />
+        <label for="file-input" style="cursor: pointer; color: blue;">Select File</label>
+        <h3 id="status"></h3>
+    </div>
+
+    <script>
+        let dropArea = document.getElementById('drop-area');
+        let fileInput = document.getElementById('file-input');
+        let statusText = document.getElementById('status');
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight() {
+            dropArea.classList.add('highlight');
+        }
+
+        function unhighlight() {
+            dropArea.classList.remove('highlight');
+        }
+
+        dropArea.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            handleFiles(files);
+        }
+
+        function handleFiles(files) {
+            let file = files[0];
+            if (file) {
+                statusText.innerText = `Converting ${file.name}...`;
+                let reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        let json = JSON.parse(e.target.result);
+                        const csv = jsonToCsv(json);
+                        download(csv, 'converted.csv');
+                        statusText.innerText = 'Conversion complete!';
+                    } catch (error) {
+                        statusText.innerText = 'Error parsing JSON!';
+                    }
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        function jsonToCsv(json) {
+            const header = Object.keys(json[0]).join(',') + '\n';
+            const rows = json.map(obj => Object.values(obj).join(',')).join('\n');
+            return header + rows;
+        }
+
+        function download(data, filename) {
+            const blob = new Blob([data], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>
